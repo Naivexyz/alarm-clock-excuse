@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Alarm clock's funniest excuse — make.fun entry.
 
-Writes the final one-line excuse to entry.txt (and /output/entry.txt
-when that directory exists), then self-checks the competition rules:
+Writes the final one-line excuse to $MAKEFUN_OUTPUT_DIR/entry.txt
+(/output by default), then self-checks the competition rules:
 single line, 1-100 characters, no links, no leading/trailing whitespace,
 exactly one sentence.
+
+Sandbox note: the grader runs this as `python3 -P -s /bot/main.py` with
+CWD `/` on a read-only filesystem and the repo read-only at /bot, so the
+program must write ONLY inside the output directory — never a relative
+path (that would be /entry.txt, unwritable) and never into /bot.
 """
 
 import os
@@ -35,16 +40,14 @@ def main() -> int:
         print("SELF-CHECK FAILED:", "; ".join(problems), file=sys.stderr)
         return 1
 
-    targets = ["entry.txt"]
-    if os.path.isdir("/output"):
-        targets.append("/output/entry.txt")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(EXCUSE + "\n")
+    os.chmod(path, 0o644)
 
-    for path in targets:
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(EXCUSE + "\n")
-        os.chmod(path, 0o644)
-
-    print(f"OK: {len(EXCUSE)} chars -> {', '.join(targets)}")
+    print(f"OK: {len(EXCUSE)} chars -> {path}")
     print(EXCUSE)
     return 0
 
